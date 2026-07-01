@@ -1,0 +1,208 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id             Int            @id @default(1)
+  name           String         @default("Default User")
+  age            Int            @default(30)
+  gender         String         @default("OTHER") // MALE, FEMALE, OTHER
+  height         Float          @default(175.0) // in cm
+  currentWeight  Float          @default(70.0)  // in kg
+  goalWeight     Float          @default(65.0)  // in kg
+  activityLevel  String         @default("MODERATE") // SEDENTARY, LIGHT, MODERATE, VERY, EXTRA
+  dietPreference String         @default("BALANCED") // BALANCED, LOW_CARB, KETO, VEGETARIAN, VEGAN, PALEO
+  createdAt      DateTime       @default(now())
+  weightLogs     WeightLog[]
+  goals          Goal[]
+  mealLogs       MealLog[]
+  exerciseLogs   ExerciseLog[]
+  waterLogs      WaterLog[]
+  stepLogs       StepLog[]
+  measurements   Measurement[]
+  notifications  Notification[]
+  achievements   Achievement[]
+  fastingLogs    FastingLog[]
+  moodLogs       MoodLog[]
+  reports        Report[]
+}
+
+model WeightLog {
+  id       Int      @id @default(autoincrement())
+  userId   Int      @default(1)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weight   Float
+  note     String?
+  loggedAt DateTime @default(now())
+
+  @@index([userId, loggedAt])
+}
+
+model Goal {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @default(1)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetWeight Float
+  targetDate   DateTime
+  weeklyTarget Float    // kg per week
+  isActive     Boolean  @default(true)
+
+  @@index([userId])
+}
+
+model FoodItem {
+  id          Int       @id @default(autoincrement())
+  name        String
+  calories    Float     // kcal per servingSize
+  protein     Float     // in grams
+  carbs       Float     // in grams
+  fat         Float     // in grams
+  fiber       Float     @default(0.0) // in grams
+  servingSize Float     @default(100.0)
+  unit        String    @default("g") // g, ml, piece
+  barcode     String?   @unique
+  mealLogs    MealLog[]
+
+  @@index([name])
+}
+
+model MealLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @default(1)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  foodItemId Int
+  foodItem   FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+  mealType   String   // BREAKFAST, LUNCH, DINNER, SNACK
+  quantity   Float    // multiplier of servingSize
+  calories   Float    // calculated: quantity * foodItem.calories
+  loggedAt   DateTime @default(now())
+
+  @@index([userId, loggedAt])
+}
+
+model ExerciseType {
+  id           Int           @id @default(autoincrement())
+  name         String        @unique
+  category     String        // WALKING, RUNNING, CYCLING, GYM, YOGA, OTHER
+  metValue     Float         // Metabolic Equivalent of Task
+  exerciseLogs ExerciseLog[]
+
+  @@index([category])
+}
+
+model ExerciseLog {
+  id              Int          @id @default(autoincrement())
+  userId          Int          @default(1)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exerciseTypeId  Int
+  exerciseType    ExerciseType @relation(fields: [exerciseTypeId], references: [id], onDelete: Cascade)
+  durationMinutes Float
+  caloriesBurned  Float
+  note            String?
+  loggedAt        DateTime     @default(now())
+
+  @@index([userId, loggedAt])
+}
+
+model WaterLog {
+  id       Int      @id @default(autoincrement())
+  userId   Int      @default(1)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  glasses  Int      @default(1)
+  loggedAt DateTime @default(now())
+
+  @@index([userId, loggedAt])
+}
+
+model StepLog {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @default(1)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  steps          Int
+  distanceKm     Float
+  caloriesBurned Float
+  loggedAt       DateTime @default(now())
+
+  @@index([userId, loggedAt])
+}
+
+model Measurement {
+  id       Int      @id @default(autoincrement())
+  userId   Int      @default(1)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  waist    Float?   // in cm
+  chest    Float?   // in cm
+  hips     Float?   // in cm
+  bodyFat  Float?   // in percentage
+  loggedAt DateTime @default(now())
+
+  @@index([userId, loggedAt])
+}
+
+model Notification {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @default(1)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String   // REMINDER, ACHIEVEMENT, SYSTEM
+  message     String
+  isRead      Boolean  @default(false)
+  scheduledAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([userId, isRead])
+}
+
+model Achievement {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @default(1)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge       String   // badge code/icon key
+  title       String
+  description String
+  unlockedAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model FastingLog {
+  id            Int       @id @default(autoincrement())
+  userId        Int       @default(1)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startTime     DateTime
+  endTime       DateTime?
+  durationHours Float?
+  completed     Boolean   @default(false)
+
+  @@index([userId])
+}
+
+model MoodLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @default(1)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mood        Int      // 1-5 scale
+  stressLevel Int      // 1-5 scale
+  sleepHours  Float
+  note        String?
+  loggedAt    DateTime @default(now())
+
+  @@index([userId, loggedAt])
+}
+
+model Report {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @default(1)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // WEEKLY, MONTHLY, YEARLY
+  fromDate  DateTime
+  toDate    DateTime
+  data      Json     // contains aggregated report details
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
